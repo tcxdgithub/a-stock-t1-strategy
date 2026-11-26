@@ -1,0 +1,196 @@
+# A股T+1策略配置文件
+
+# 策略基本信息
+strategy:
+  name: "A股T+1短线策略"
+  version: "3.0"
+  type: "T+1"
+  description: "今日尾盘买入强势股，次日早盘卖出"
+
+# 数据配置
+data:
+  # 回测时间
+  backtest:
+    in_sample_start: "2022-01-01"
+    in_sample_end: "2024-12-31"
+    out_sample_start: "2025-01-01"
+    out_sample_end: "2025-11-24"
+  
+  # 股票池
+  stock_pool:
+    total: 100
+    large_cap: 25      # 市值>500亿
+    mid_cap: 40        # 市值100-500亿
+    small_cap: 25      # 市值50-100亿
+    micro_cap: 10      # 市值<50亿（限制条件）
+  
+  # 数据源
+  sources:
+    primary: "sina"
+    fallback: ["sohu", "tencent"]
+  
+  # 数据质量
+  quality:
+    min_completeness: 0.99
+    max_price_jump: 0.50
+    use_forward_adjust: true
+
+# 选股条件
+selection:
+  # 涨幅条件
+  price_change:
+    min: 3.0
+    max: 6.0
+  
+  # 均线条件
+  ma:
+    condition: "MA5 > MA10"
+  
+  # 量比条件
+  volume_ratio:
+    min: 1.3
+    period_short: 5
+    period_long: 20
+  
+  # RSI条件
+  rsi:
+    min: 30
+    max: 70
+    period: 14
+  
+  # MACD条件
+  macd:
+    condition: "DIF > DEA"
+    fast: 12
+    slow: 26
+    signal: 9
+  
+  # 位置条件
+  position:
+    max_distance_from_high: 10.0
+    high_period: 20
+
+# 大盘过滤
+market_filter:
+  index: "sh000001"
+  ma_period: 20
+  slope_period: 5
+  
+  regimes:
+    bull:
+      min_slope: 0.1
+      position: 0.8
+    normal:
+      min_slope: -0.1
+      max_slope: 0.1
+      position: 0.4
+    bear:
+      max_slope: -0.1
+      position: 0.0
+
+# 打分排序
+scoring:
+  weights:
+    price_change: 0.3
+    volume_ratio: 0.3
+    ma: 0.2
+    rsi: 0.2
+  
+  # 微盘股限制
+  micro_cap:
+    min_score: 80
+    max_position: 0.08
+    max_count: 2
+
+# 风险控制
+risk:
+  # 仓位管理
+  position:
+    single_max: 0.16
+    total_max: 0.80
+    cash_min: 0.20
+    max_holdings: 5
+  
+  # 止损止盈
+  stop_loss:
+    percent: -0.03
+    action: "sell_at_open_if_below"
+  
+  take_profit:
+    percent: 0.05
+    action: "sell_at_open_if_above"
+  
+  # 交易时间
+  timing:
+    buy_start: "14:50"
+    buy_end: "14:55"
+    sell_start: "09:45"
+    sell_end: "10:00"
+    force_sell_time: "10:00"
+  
+  # 单日最大亏损
+  max_daily_loss: 0.02
+
+# 交易成本
+cost:
+  commission: 0.00025    # 佣金0.025%
+  stamp_tax: 0.0005      # 印花税0.05%（卖出）
+  slippage: 0.001        # 滑点0.1%
+  total_per_trade: 0.003 # 总成本约0.3%
+
+# 评估标准
+evaluation:
+  # 必须满足
+  requirements:
+    in_sample_avg_return: 0.0
+    in_sample_win_rate: 0.40
+    out_sample_avg_return: 0.0
+    out_sample_win_rate: 0.35
+    profit_loss_ratio: 1.2
+    min_signals: 200
+  
+  # 优化目标
+  targets:
+    annual_return: 0.20
+    max_drawdown: 0.25
+    sharpe_ratio: 0.8
+    calmar_ratio: 1.2
+    monthly_win_rate: 0.60
+  
+  # 信号数量分档
+  signal_tiers:
+    ideal: 200
+    acceptable: 100
+    reject: 100
+
+# 策略失效判断
+invalidation:
+  consecutive_loss_months: 3
+  out_sample_win_rate_threshold: 0.35
+  review_period_months: 6
+
+# 无风险利率（分段）
+risk_free_rate:
+  "2022": 0.028
+  "2023": 0.025
+  "2024": 0.022
+  "2025": 0.018
+
+# 性能要求
+performance:
+  daily_signal_time: 300      # 每日选股<5分钟
+  full_backtest_time: 600     # 完整回测<10分钟
+  optimization_time: 7200     # 参数优化<2小时
+  max_memory: 2048            # 内存<2GB
+
+# 日志配置
+logging:
+  level: "INFO"
+  file: "logs/strategy.log"
+  max_days: 90
+
+# 备份配置
+backup:
+  enabled: true
+  frequency: "daily"
+  retention_days: 30
